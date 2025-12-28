@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#1a1a1a',
-    borderRadius: 12,
+    borderRadius: 30,
     paddingHorizontal: 16,
     paddingVertical: 14,
     gap: 12,
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   },
   signupButton: {
     backgroundColor: '#667eea',
-    borderRadius: 12,
+    borderRadius: 30,
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 8,

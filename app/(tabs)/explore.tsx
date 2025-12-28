@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { Zone } from '@/types/database';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { LinearGradient } from 'expo-linear-gradient';
+import { AppHeader } from '@/components/app-header';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 48) / 2; // 2 columns with padding
@@ -76,13 +77,8 @@ export default function ZonesScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Zones</Text>
-        <TouchableOpacity style={styles.iconButton}>
-          <IconSymbol name="plus.circle.fill" size={28} color="#667eea" />
-        </TouchableOpacity>
-      </View>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
+      <AppHeader />
 
       {loading ? (
         <View style={styles.loadingContainer}>
@@ -106,24 +102,7 @@ export default function ZonesScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#1a1a1a',
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  iconButton: {
-    padding: 4,
+    backgroundColor: '#1F1F24',
   },
   listContent: {
     padding: 16,
@@ -135,7 +114,7 @@ const styles = StyleSheet.create({
   zoneCard: {
     width: CARD_WIDTH,
     height: CARD_WIDTH * 1.2,
-    borderRadius: 16,
+    borderRadius: 30,
     overflow: 'hidden',
   },
   gradient: {

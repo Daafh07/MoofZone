@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1a1a1a',
+    borderBottomColor: '#2a2a2a',
   },
   cancelButton: {
     padding: 4,
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   addMediaButton: {
     width: screenWidth,
     height: screenWidth,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#1F1F24',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 12,
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   mediaPreview: {
     width: screenWidth,
     height: screenWidth,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#1F1F24',
   },
   changeMediaButton: {
     position: 'absolute',
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.7)',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 8,
+    borderRadius: 30,
   },
   changeMediaText: {
     color: '#fff',
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
   section: {
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#1a1a1a',
+    borderBottomColor: '#2a2a2a',
   },
   captionInput: {
     fontSize: 16,
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#1a1a1a',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 30,
     borderWidth: 1,
     borderColor: '#333',
   },

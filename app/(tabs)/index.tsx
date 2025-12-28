@@ -1,20 +1,78 @@
-import { View, Text, FlatList, StyleSheet, TouchableOpacity, RefreshControl } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useState, useEffect, useCallback } from 'react';
+import { View, Text, FlatList, StyleSheet, RefreshControl, Animated } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { Post } from '@/types/database';
 import { StoriesList } from '@/components/stories-list';
 import { PostCard } from '@/components/post-card';
-import { IconSymbol } from '@/components/ui/icon-symbol';
+import { AppHeader } from '@/components/app-header';
 
 export default function HomeScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const insets = useSafeAreaInsets();
+
+  // Calculate actual header height: safeAreaTop + 8px padding + 44px button + 12px bottom padding
+  const headerHeight = insets.top + 8 + 44 + 12;
 
   useEffect(() => {
     fetchFriendsPosts();
+
+    // Set up real-time subscriptions
+    const channel = supabase
+      .channel('home-feed-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'posts' },
+        (payload) => {
+          console.log('Post change detected:', payload);
+          // Refresh posts when a post is added, updated, or deleted
+          fetchFriendsPosts();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'likes' },
+        (payload) => {
+          console.log('Like change detected:', payload);
+          // Update the specific post's like count
+          handleLikeUpdate(payload);
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'bookmarks' },
+        (payload) => {
+          console.log('Bookmark change detected:', payload);
+          // Update the specific post's bookmark status
+          handleBookmarkUpdate(payload);
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'comments' },
+        (payload) => {
+          console.log('Comment change detected:', payload);
+          // Update the specific post's comment count
+          handleCommentUpdate(payload);
+        }
+      )
+      .subscribe();
+
+    // Set up interval to update "time ago" every minute
+    const timeInterval = setInterval(() => {
+      // Force re-render to update time ago displays
+      setPosts(currentPosts => [...currentPosts]);
+    }, 60000); // Update every 60 seconds
+
+    return () => {
+      supabase.removeChannel(channel);
+      clearInterval(timeInterval);
+    };
   }, []);
 
   async function fetchFriendsPosts() {
@@ -62,18 +120,119 @@ export default function HomeScreen() {
 
       const bookmarkedPostIds = new Set(bookmarks?.map(b => b.post_id) || []);
 
-      const postsWithStatus = data?.map(post => ({
-        ...post,
-        is_liked: likedPostIds.has(post.id),
-        is_bookmarked: bookmarkedPostIds.has(post.id),
-      })) || [];
+      // Get bookmark counts for each post
+      const postsWithCounts = await Promise.all(
+        data?.map(async (post) => {
+          const { count: bookmarkCount } = await supabase
+            .from('bookmarks')
+            .select('*', { count: 'exact', head: true })
+            .eq('post_id', post.id);
 
-      setPosts(postsWithStatus);
+          return {
+            ...post,
+            is_liked: likedPostIds.has(post.id),
+            is_bookmarked: bookmarkedPostIds.has(post.id),
+            bookmarks_count: bookmarkCount || 0,
+          };
+        }) || []
+      );
+
+      setPosts(postsWithCounts);
     } catch (error) {
       console.error('Error fetching posts:', error);
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleLikeUpdate(payload: any) {
+    // Fetch updated like count for the post
+    const postId = payload.new?.post_id || payload.old?.post_id;
+    if (!postId) return;
+
+    const { count } = await supabase
+      .from('likes')
+      .select('*', { count: 'exact', head: true })
+      .eq('post_id', postId);
+
+    // Check if current user has liked this post
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { data: userLike } = await supabase
+      .from('likes')
+      .select('id')
+      .eq('post_id', postId)
+      .eq('user_id', user.id)
+      .single();
+
+    // Update the post's like count and user's like status
+    setPosts(currentPosts =>
+      currentPosts.map(post =>
+        post.id === postId
+          ? {
+              ...post,
+              likes_count: count || 0,
+              is_liked: !!userLike
+            }
+          : post
+      )
+    );
+  }
+
+  async function handleBookmarkUpdate(payload: any) {
+    const postId = payload.new?.post_id || payload.old?.post_id;
+    if (!postId) return;
+
+    // Fetch updated bookmark count for the post
+    const { count } = await supabase
+      .from('bookmarks')
+      .select('*', { count: 'exact', head: true })
+      .eq('post_id', postId);
+
+    // Check if current user has bookmarked this post
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { data: userBookmark } = await supabase
+      .from('bookmarks')
+      .select('id')
+      .eq('post_id', postId)
+      .eq('user_id', user.id)
+      .single();
+
+    // Update the post's bookmark count and user's bookmark status
+    setPosts(currentPosts =>
+      currentPosts.map(post =>
+        post.id === postId
+          ? {
+              ...post,
+              bookmarks_count: count || 0,
+              is_bookmarked: !!userBookmark
+            }
+          : post
+      )
+    );
+  }
+
+  async function handleCommentUpdate(payload: any) {
+    // Fetch updated comment count for the post
+    const postId = payload.new?.post_id || payload.old?.post_id;
+    if (!postId) return;
+
+    const { count } = await supabase
+      .from('comments')
+      .select('*', { count: 'exact', head: true })
+      .eq('post_id', postId);
+
+    // Update the post's comment count
+    setPosts(currentPosts =>
+      currentPosts.map(post =>
+        post.id === postId
+          ? { ...post, comments_count: count || 0 }
+          : post
+      )
+    );
   }
 
   const onRefresh = useCallback(async () => {
@@ -82,25 +241,24 @@ export default function HomeScreen() {
     setRefreshing(false);
   }, []);
 
-  const renderHeader = () => (
-    <>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.iconButton}>
-          <IconSymbol name="bell" size={26} color="#fff" />
-        </TouchableOpacity>
-        <Text style={styles.logo}>MoofZone</Text>
-        <TouchableOpacity style={styles.iconButton}>
-          <IconSymbol name="magnifyingglass" size={26} color="#fff" />
-        </TouchableOpacity>
-      </View>
-      <StoriesList />
-    </>
-  );
+  // Fade out stories when scrolling
+  const storiesOpacity = scrollY.interpolate({
+    inputRange: [0, 110],
+    outputRange: [1, 0],
+    extrapolate: 'clamp',
+  });
+
+  const storiesTranslateY = scrollY.interpolate({
+    inputRange: [0, 110],
+    outputRange: [0, -110],
+    extrapolate: 'clamp',
+  });
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
-        {renderHeader()}
+      <SafeAreaView style={styles.container} edges={['bottom']}>
+        <AppHeader />
+        <StoriesList />
         <View style={styles.loadingContainer}>
           <Text style={styles.loadingText}>Loading your feed...</Text>
         </View>
@@ -109,12 +267,31 @@ export default function HomeScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <FlatList
+    <SafeAreaView style={styles.container} edges={[]}>
+      {/* Fixed Header */}
+      <View style={styles.fixedHeader}>
+        <AppHeader />
+      </View>
+
+      {/* Fixed Stories with fade effect */}
+      <Animated.View
+        style={[
+          styles.fixedStories,
+          {
+            top: headerHeight,
+            opacity: storiesOpacity,
+            transform: [{ translateY: storiesTranslateY }],
+          }
+        ]}
+      >
+        <StoriesList />
+      </Animated.View>
+
+      {/* Scrollable Posts */}
+      <Animated.FlatList
         data={posts}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <PostCard post={item} />}
-        ListHeaderComponent={renderHeader}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -122,8 +299,13 @@ export default function HomeScreen() {
             tintColor="#667eea"
           />
         }
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingTop: headerHeight + 110 + 20, paddingBottom: 20 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: true }
+        )}
+        scrollEventThrottle={16}
       />
     </SafeAreaView>
   );
@@ -134,29 +316,22 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#AEAEAE',
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+  fixedHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 100,
     backgroundColor: '#1F1F24',
   },
-  logo: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#fff',
-    flex: 1,
-    textAlign: 'center',
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
+  fixedStories: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    zIndex: 99,
+    backgroundColor: '#1F1F24',
   },
   listContent: {
-    paddingBottom: 20,
     backgroundColor: '#AEAEAE',
   },
   loadingContainer: {

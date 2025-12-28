@@ -1,10 +1,11 @@
-import { View, Text, FlatList, StyleSheet, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, Text, FlatList, StyleSheet, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Post } from '@/types/database';
 import { PostCard } from '@/components/post-card';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { AppHeader } from '@/components/app-header';
 
 /**
  * Mixed Zone - The "For You Page" with engagement-based algorithm
@@ -141,10 +142,8 @@ export default function MixedZoneScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <View style={styles.header}>
-          <Text style={styles.logo}>Mixed Zone</Text>
-        </View>
+      <SafeAreaView style={styles.container} edges={['bottom']}>
+        <AppHeader />
         <View style={styles.loadingContainer}>
           <Text style={styles.loadingText}>Curating your feed...</Text>
         </View>
@@ -153,13 +152,8 @@ export default function MixedZoneScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <Text style={styles.logo}>Mixed Zone</Text>
-        <TouchableOpacity style={styles.iconButton}>
-          <IconSymbol name="slider.horizontal.3" size={24} color="#fff" />
-        </TouchableOpacity>
-      </View>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
+      <AppHeader />
 
       <FlatList
         data={posts}
@@ -192,24 +186,7 @@ export default function MixedZoneScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#1a1a1a',
-  },
-  logo: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  iconButton: {
-    padding: 4,
+    backgroundColor: '#1F1F24',
   },
   headerInfo: {
     flexDirection: 'row',
@@ -217,9 +194,9 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#1F1F24',
     borderBottomWidth: 1,
-    borderBottomColor: '#1a1a1a',
+    borderBottomColor: '#2a2a2a',
   },
   headerText: {
     fontSize: 14,

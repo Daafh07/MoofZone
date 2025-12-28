@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1a1a1a',
+    borderBottomColor: '#2a2a2a',
   },
   backButton: {
     padding: 4,
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   modeSelector: {
     flexDirection: 'row',
     backgroundColor: '#1a1a1a',
-    borderRadius: 12,
+    borderRadius: 30,
     padding: 4,
     marginHorizontal: 16,
   },
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10,
     paddingHorizontal: 20,
-    borderRadius: 8,
+    borderRadius: 30,
     alignItems: 'center',
   },
   modeButtonActive: {
